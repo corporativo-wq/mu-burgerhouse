@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barra · Mu</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f2f0eb">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+@font-face{font-family:"JetBrains Mono";src:url(/assets/fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f2f0eb;color:#0a0a0a;font:500 15px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace}
+p{max-width:30ch;padding:24px;text-align:center}
+</style>
+</head>
+<body>
+<p id="m" role="status">Abriendo…</p>
+<script>
+(async()=>{
+  const msg=t=>{document.getElementById("m").textContent=t};
+  const k=new URLSearchParams(location.search).get("k");
+  if(!k){msg("Este link está incompleto. Pide el link completo a tu gerente.");return}
+  let buf;
+  try{const r=await fetch("datos.bin",{cache:"no-cache"});if(!r.ok)throw 0;buf=new Uint8Array(await r.arrayBuffer())}
+  catch(e){msg("No se pudo cargar. Revisa tu conexión y recarga la página.");return}
+  let html;
+  try{
+    const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(k),"PBKDF2",false,["deriveKey"]);
+    const key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:buf.slice(0,16),iterations:200000},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+    html=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(16,28)},key,buf.slice(28)));
+  }catch(e){msg("Este link no es correcto. Pide el link completo a tu gerente.");return}
+  document.open();document.write(html);document.close();
+})();
+</script>
+</body>
+</html>
